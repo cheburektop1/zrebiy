@@ -12,7 +12,6 @@ import com.example.zhrebiy.ui.theme.ZhrebiyTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Тема всегда светлая, поэтому значки системных панелей должны быть тёмными.
         val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent { ZhrebiyTheme { AppNavigation() } }

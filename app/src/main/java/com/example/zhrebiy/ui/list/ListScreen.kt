@@ -1,5 +1,9 @@
 package com.example.zhrebiy.ui.list
 
+import android.os.SystemClock
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,12 +44,39 @@ import com.example.zhrebiy.ui.ConfirmDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListScreen(onOpen: (Long) -> Unit, model: ListViewModel = viewModel(factory = ListViewModel.Factory)) {
+fun ListScreen(
+    onOpen: (Long) -> Unit,
+    onRoll: (Long) -> Unit,
+    model: ListViewModel = viewModel(factory = ListViewModel.Factory)) {
     val sets by model.sets.collectAsStateWithLifecycle()
     var deleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showCasino by rememberSaveable { mutableStateOf(false) }
+    var taps by remember { mutableStateOf(0) }
+    var lastTap by remember { mutableStateOf(0L) }
+    val titleInteraction = remember { MutableInteractionSource() }
+
+    if (showCasino) {
+        CasinoScreen(onClose = { showCasino = false })
+        return
+    }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Мои наборы") }) },
+        topBar = {
+            TopAppBar(title = {
+                Text(
+                    "Мои наборы",
+                    modifier = Modifier.clickable(interactionSource = titleInteraction, indication = null) {
+                        val now = SystemClock.elapsedRealtime()
+                        taps = if (now - lastTap < 500) taps + 1 else 1
+                        lastTap = now
+                        if (taps == 5) {
+                            taps = 0
+                            showCasino = true
+                        }
+                    },
+                )
+            })
+        },
         bottomBar = {
             Button(
                 onClick = { onOpen(0L) },
@@ -68,16 +101,26 @@ fun ListScreen(onOpen: (Long) -> Unit, model: ListViewModel = viewModel(factory 
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items, key = { it.set.id }) { item ->
-                    Card(onClick = { onOpen(item.set.id) }) {
-                        ListItem(
-                            headlineContent = { Text(item.set.name) },
-                            supportingContent = { Text(plural(item.options.size)) },
-                            trailingContent = {
-                                IconButton(onClick = { deleteId = item.set.id }) {
-                                    Icon(Icons.Default.Delete, "Удалить «${item.set.name}»")
-                                }
-                            },
-                        )
+                    Card(onClick = { onRoll(item.set.id) }) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 17.dp, top = 12.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.set.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    plural(item.options.size),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IconButton(onClick = { onOpen(item.set.id) }) {
+                                Icon(Icons.Default.Edit, "Редактировать «${item.set.name}»")
+                            }
+                            IconButton(onClick = { deleteId = item.set.id }) {
+                                Icon(Icons.Default.Delete, "Удалить «${item.set.name}»")
+                            }
+                        }
                     }
                 }
             }

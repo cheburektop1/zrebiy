@@ -7,41 +7,46 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.zhrebiy.ZhrebiyApp
 import com.example.zhrebiy.data.SetDao
-import kotlinx.coroutines.launch
 
 class ResultViewModel(private val dao: SetDao, private val state: SavedStateHandle) : ViewModel() {
+    val id: Long = checkNotNull(state.get<Long>("id"))
     var title by mutableStateOf("")
         private set
-    var picked by mutableStateOf(state.get<String>("picked"))
-        private set
-    var attempt by mutableStateOf(state.get<Int>("attempt") ?: 1)
-        private set
-    private var options = emptyList<String>()
 
-    init {
-        viewModelScope.launch {
-            val stored = dao.find(checkNotNull(state.get<Long>("id")))
-            title = stored?.set?.name ?: ""
-            options = stored?.texts ?: emptyList()
-            if (picked == null) pick()
-        }
+    /** null - набор ещё загружается. */
+    var options by mutableStateOf<List<String>?>(null)
+        private set
+
+    /** Номер выпавшего варианта в options. */
+    var winner by mutableStateOf(state.get<Int>("winner"))
+        private set
+
+    /** Перечитывает набор (его могли изменить). Возвращает false, если набор удалён. */
+    suspend fun load(): Boolean {
+        val stored = dao.find(id) ?: return false
+        title = stored.set.name
+        val texts = stored.texts
+        val previous: List<String>? = state.get<ArrayList<String>>("options")
+        if (previous != null && previous != texts) updateWinner(null)
+        state["options"] = ArrayList(texts)
+        options = texts
+        return true
     }
 
-    fun again() {
-        if (options.isEmpty()) return
-        attempt++
-        state["attempt"] = attempt
-        pick()
+    /** Результат определяется до анимации, анимация только показывает его. */
+    fun choose(): Int? {
+        val count = options?.size ?: 0
+        if (count == 0) return null
+        return (0 until count).random().also { updateWinner(it) }
     }
 
-    private fun pick() {
-        picked = options.randomOrNull()
-        state["picked"] = picked
+    private fun updateWinner(value: Int?) {
+        winner = value
+        state["winner"] = value
     }
 
     companion object {

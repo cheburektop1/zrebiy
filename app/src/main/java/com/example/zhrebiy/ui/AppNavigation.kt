@@ -14,7 +14,7 @@ import com.example.zhrebiy.ui.result.ResultScreen
 
 private const val LIST = "list"
 
-/** Защита от двойных нажатий: переходим только с активного экрана. */
+
 private fun NavBackStackEntry.isActive() = lifecycle.currentState == Lifecycle.State.RESUMED
 
 @Composable
@@ -24,7 +24,10 @@ fun AppNavigation() {
 
     NavHost(navController = nav, startDestination = LIST) {
         composable(LIST) { entry ->
-            ListScreen(onOpen = { id -> if (entry.isActive()) nav.navigate("edit/$id") })
+            ListScreen(
+                onOpen = { id -> if (entry.isActive()) nav.navigate("edit/$id") },
+                onRoll = { id -> if (entry.isActive()) nav.navigate("result/$id") },
+            )
         }
         composable("edit/{id}", arguments = idArgument) { entry ->
             EditScreen(
@@ -34,6 +37,7 @@ fun AppNavigation() {
         }
         composable("result/{id}", arguments = idArgument) { entry ->
             ResultScreen(
+                onEdit = { id -> if (entry.isActive()) nav.navigate("edit/$id") },
                 onBack = { if (entry.isActive()) nav.popBackStack() },
                 onToList = { if (entry.isActive()) nav.popBackStack(LIST, inclusive = false) },
             )

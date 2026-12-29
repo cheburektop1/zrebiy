@@ -1,6 +1,5 @@
 package com.example.zhrebiy
 
-/** Чистые функции без Android, чтобы их можно было проверить тестами. */
 data class Errors(val emptyName: Boolean, val emptyOptions: Set<Int>) {
     val isValid: Boolean get() = !emptyName && emptyOptions.isEmpty()
 }
